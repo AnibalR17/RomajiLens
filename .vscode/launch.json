@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Romaji Lens",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Build Romaji Lens",
+      "program": "${workspaceFolder}/bin/Debug/net10.0-windows/RomajiLens.dll",
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole"
+    }
+  ]
+}
