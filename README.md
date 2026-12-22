@@ -6,7 +6,7 @@ For **きょう**, the individual columns show **k · yo · u** and the word rea
 
 ## Install and update
 
-Run **RomajiLens-win-Setup.exe** from the [latest GitHub release](https://github.com/AnibalR17/RomajiLens/releases/latest). If you use the original v1.0.0 ZIP, close that copy and run the installer once. Launch the installed app from Start afterward. A portable build is also available. Extract the whole portable ZIP and run RomajiLens.exe from the top-level folder.
+Run **RomajiLens-win-Setup.exe** from the [latest GitHub release](https://github.com/AnibalR17/RomajiLens/releases/latest). If you use the original v1.0.0 ZIP, close that copy and run the installer once. Launch the installed app from Start afterward. A portable build is also available. Extract the whole portable ZIP and run **Romaji Lens.exe** from the top-level folder.
 
 The app checks for stable releases at startup and downloads updates in the background. Select **Restart to update** to apply a downloaded version immediately, or reopen the app later to apply it automatically. **Check for updates** also works while the app is open. The package includes the .NET desktop runtime and Japanese OCR models. Native OCR requires the [x64 Visual C++ v14 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe).
 
