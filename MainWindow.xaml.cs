@@ -2,16 +2,15 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
-using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using Velopack;
+using Velopack.Sources;
 
 namespace RomajiLens;
 
@@ -24,6 +23,8 @@ public partial class MainWindow : Window
     private Rectangle? region;
     private bool busy, closed;
     private readonly CancellationTokenSource updateLifetime = new();
+    private readonly UpdateManager updates = new(new GithubSource("https://github.com/AnibalR17/RomajiLens", null, false));
+    private VelopackAsset? readyUpdate;
     private bool updateAvailable;
 
     public MainWindow()
@@ -41,6 +42,18 @@ public partial class MainWindow : Window
 
     private async void UpdateClicked(object sender, RoutedEventArgs e)
     {
+        if (readyUpdate is not null)
+        {
+            try
+            {
+                updates.ApplyUpdatesAndRestart(readyUpdate);
+            }
+            catch (Exception)
+            {
+                UpdateStatus.Text = "Couldn’t restart. Close and reopen to update.";
+            }
+            return;
+        }
         if (!updateAvailable)
         {
             await CheckForUpdatesAsync();
@@ -64,6 +77,13 @@ public partial class MainWindow : Window
         UpdateStatus.Text = $"v{ReleaseChecker.Installed} · Checking for updates…";
         try
         {
+            if (updates.IsInstalled)
+            {
+                await DownloadUpdateAsync(updateLifetime.Token);
+                return;
+            }
+
+            // Unpackaged development builds can link to the latest installer.
             var latest = await ReleaseChecker.GetLatestAsync(updateLifetime.Token);
             if (closed) return;
             if (latest is null)
@@ -77,14 +97,38 @@ public partial class MainWindow : Window
             else
                 UpdateStatus.Text = $"v{ReleaseChecker.Installed} · Up to date";
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or InvalidDataException or IOException)
+        catch (Exception)
         {
-            if (!closed) UpdateStatus.Text = $"v{ReleaseChecker.Installed} · Couldn’t check for updates";
+            if (!closed) UpdateStatus.Text = $"v{ReleaseChecker.Installed} · Update check or download failed. Try again.";
         }
         finally
         {
             if (!closed) UpdateButton.IsEnabled = true;
         }
+    }
+
+    private async Task DownloadUpdateAsync(CancellationToken cancellation)
+    {
+        var available = await updates.CheckForUpdatesAsync();
+        cancellation.ThrowIfCancellationRequested();
+        if (available is null)
+        {
+            UpdateStatus.Text = $"v{updates.CurrentVersion} · Up to date";
+            return;
+        }
+
+        var release = available.TargetFullRelease;
+        UpdateStatus.Text = $"Downloading v{release.Version}…";
+        IProgress<int> progress = new Progress<int>(percent =>
+        {
+            if (!closed && readyUpdate is null && !UpdateButton.IsEnabled)
+                UpdateStatus.Text = $"Downloading v{release.Version} · {percent}%";
+        });
+        await updates.DownloadUpdatesAsync(available, progress.Report, cancellation);
+        cancellation.ThrowIfCancellationRequested();
+        readyUpdate = release;
+        UpdateStatus.Text = $"v{release.Version} ready to install";
+        UpdateButton.Content = "Restart to update";
     }
 
     protected override void OnSourceInitialized(EventArgs e)

@@ -6,15 +6,21 @@ For **きょう**, the individual columns show **k · yo · u** and the word rea
 
 ## Install and update
 
-Download the Windows x64 ZIP from the [latest GitHub release](https://github.com/AnibalR17/RomajiLens/releases/latest). Extract the entire ZIP into a folder and run **RomajiLens.exe**. The .NET desktop runtime and Japanese OCR models are included. The native OCR engines also require the [x64 Visual C++ v14 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+Run **RomajiLens-win-Setup.exe** from the [latest GitHub release](https://github.com/AnibalR17/RomajiLens/releases/latest). If you use the original v1.0.0 ZIP, close that copy and run the installer once. Launch the installed app from Start afterward. A portable build is also available. Extract the whole portable ZIP and run RomajiLens.exe from the top-level folder.
 
-Romaji Lens checks GitHub for a newer stable release each time you open it. You can also click **Check for updates**. When an update appears, choose **View release**, download the new ZIP, close the app, and extract the ZIP into a fresh folder. The update check sends only a request for release metadata. Screen captures and recognized text stay on your computer.
+The app checks for stable releases at startup and downloads updates in the background. Select **Restart to update** to apply a downloaded version immediately, or reopen the app later to apply it automatically. **Check for updates** also works while the app is open. The package includes the .NET desktop runtime and Japanese OCR models. Native OCR requires the [x64 Visual C++ v14 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+
+Screen captures stay on your computer. Clicking a lookup sends the chosen character or passage to Google, or the chosen character to Wiktionary for origin lookups.
 
 ## Use the overlay
 
 1. Launch Romaji Lens. Make the Japanese text visible in the app you want to read.
 2. Press **Ctrl + Alt + S**, or click **Select region**. Drag a box around one line or a short paragraph. Release to see the first reading. **Esc** cancels a selection.
 3. When the text changes, press **Ctrl + Alt + R** to read the same coordinates. Reselect if you move the source window.
+
+Click an **underlined gold kanji** in the original Japanese line to search Google for that character’s English meaning. Click the **hiragana**, **romaji**, other Japanese text, or **Translate ↗** to open the entire recognized passage in Google Translate with English selected. The button works even when the entire passage is kanji.
+
+Right-click an **underlined gold kanji** to open its English Wiktionary entry at **Glyph origin**. When that section is missing, check the entry’s Japanese and etymology sections for historical notes.
 
 The reading stays on top. Click **×** to dismiss it. The app stays available from the taskbar, where **Read again** also works if another app has taken the shortcut. Close the main window to quit.
 
@@ -35,10 +41,11 @@ $version = ([xml](Get-Content -Raw RomajiLens.csproj)).Project.PropertyGroup.Ver
 $output = "bin/distribution/v$version"
 dotnet publish RomajiLens.csproj -c Release -r win-x64 --self-contained true -p:RestoreLockedMode=true -o "$output/app"
 if ($LASTEXITCODE -ne 0) { throw "Publish failed." }
-Compress-Archive -Path "$output/app/*" -DestinationPath "$output/RomajiLens-v$version-win-x64.zip" -Force
+# Install the matching CLI once with: dotnet tool install vpk --version 1.2.161 --tool-path obj/vpk
+obj/vpk/vpk.exe pack --packId RomajiLens --packTitle "Romaji Lens" --packAuthors AnibalR17 --packVersion $version --packDir "$output/app" --mainExe RomajiLens.exe --runtime win-x64 --outputDir "$output/releases"
 ```
 
-Attach the ZIP to a GitHub release tagged `vMAJOR.MINOR.PATCH` at the same commit, and publish it as the latest stable release. Installed copies compare that tag with their built-in version.
+Create a draft GitHub release tagged `vMAJOR.MINOR.PATCH` at the same commit. Attach the generated setup executable, portable ZIP, full .nupkg and releases.win.json together, then publish it as the latest stable release.
 
 ## Reading quality
 
