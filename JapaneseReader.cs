@@ -51,15 +51,26 @@ internal sealed class JapaneseReader : IDisposable
             throw new InvalidOperationException("The Japanese OCR model is missing. Restore tessdata/jpn.traineddata beside the app.");
         string candidate = "";
         double confidence = 0;
-        if (image.Height <= 256 && File.Exists(Path.Combine(data, "japanese.onnx")))
+        if (File.Exists(Path.Combine(data, "japanese.onnx")))
         {
             smallReader ??= new SmallLineReader(data);
-            (candidate, confidence) = smallReader.Read(image, out bool tiny);
-            candidate = OcrSpaces.Replace(candidate, "");
+            using var aligned = LineAlignment.TryAlign(image);
+            var line = aligned ?? image;
+            (candidate, confidence) = smallReader.Read(line, out bool tiny);
             if (!Japanese.IsMatch(candidate)) confidence = 0;
+            // The baseline gives an axis, but its reading direction can be reversed.
+            if ((aligned is not null || confidence < 0.92) && line.Height <= 256 &&
+                (long)line.Width * line.Height <= 600_000)
+            {
+                using var reverse = (Bitmap)line.Clone();
+                reverse.RotateFlip(RotateFlipType.Rotate180FlipNone);
+                var other = smallReader.Read(reverse, out _);
+                if (Japanese.IsMatch(other.Text) && other.Confidence > confidence)
+                    (candidate, confidence) = other;
+            }
+            candidate = OcrSpaces.Replace(candidate, "");
             if (confidence >= 0.97) return Describe(candidate);
-            // Block OCR often overrides a better line reading at ten pixels or less.
-            if (tiny && confidence >= 0.65) return Describe(candidate, true);
+            if ((tiny || aligned is not null) && confidence >= 0.65) return Describe(candidate, true);
         }
         engine ??= new TesseractEngine(data, "jpn", EngineMode.LstmOnly);
 

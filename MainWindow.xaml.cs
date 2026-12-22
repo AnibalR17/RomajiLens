@@ -198,7 +198,7 @@ public partial class MainWindow : Window
                 return reader.Recognize(image);
             });
             if (closed) return;
-            const string empty = "No Japanese found. Select a tighter region around a horizontal line of text.";
+            const string empty = "No Japanese found. Select a tighter region around one line of text.";
             overlay.Present(area, reading, empty);
             Status.Text = reading is null ? empty : $"Selected {area.Width} × {area.Height} pixels. Read again when the text changes.";
         }

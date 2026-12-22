@@ -1,6 +1,6 @@
 # Romaji Lens
 
-A Windows desktop overlay for reading horizontal Japanese text. Each hiragana character has its romaji directly underneath. The fluent reading and the original Japanese appear below. Screenshots stay in memory. Both OCR and pronunciation lookup run locally.
+A Windows desktop overlay for reading Japanese text from the screen. Each hiragana character has its romaji directly underneath. The fluent reading and the original Japanese appear below. Screenshots stay in memory. Both OCR and pronunciation lookup run locally.
 
 For **きょう**, the individual columns show **k · yo · u** and the word reads **kyō**. For **がっこう**, they show **ga · k · ko · u** and the word reads **gakkō**. Small kana combine with neighboring sounds. Particles can also change pronunciation, as in **は** pronounced **wa**.
 
@@ -49,8 +49,9 @@ Create a draft GitHub release tagged `vMAJOR.MINOR.PATCH` at the same commit. At
 
 ## Reading quality
 
-For small text, select a single horizontal line with a few pixels of clear background above and below it. The reader estimates the background color in each column and enlarges the cropped line to 48 pixels high. It can retry with wider or darker strokes and consult a second engine depending on the glyph height and confidence. If you see **Uncertain reading**, zoom in within the source app and reselect. Very small kanji can lose strokes at 10–12 px. Several lines or a busy image may trigger block OCR.
+Select a whole line with a small margin around the characters. For angled captions, leave enough room for both ends. The reader estimates the line angle, straightens the original pixels and checks the reading direction. A line of text rotated sideways is supported. Japanese typeset vertically with upright characters is a different layout and can still give poor readings.
 
+For low-resolution pictures, select the line tightly. The reader enhances contrast, enlarges small glyphs and compares alternate readings. When strokes have merged, a larger copy of the original picture gives the reader more information. Inspect uncertain kanji against the original text in the overlay.
 Small-line recognition runs locally with ONNX Runtime and [PaddleOCR PP-OCRv5 mobile](https://huggingface.co/nakamura196/ppocrv5-mobile-web-onnx). The recognition model is stored as japanese.onnx and its dictionary was converted from JSON to one entry per line. The Apache 2.0 license is included in tessdata.
 
 For a first try, display **今日は晴れです** in large type and select it. The expected reading is **kyō wa hare desu**. A tight crop that includes the whole line usually gives better readings than a full panel with artwork. Vertical text, furigana above a line, and stylized fonts can confuse this version. Unusual names may receive a different reading or retain an unknown character. The original OCR text appears underneath so you can spot recognition errors.

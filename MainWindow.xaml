@@ -18,7 +18,7 @@
    <Border Background="#E1E4DB" Height="1" Margin="0,20,0,18"/>
    <TextBlock Text="Screen region" FontSize="15" FontWeight="SemiBold"/>
    <TextBlock x:Name="Status" Margin="0,5,0,14" TextWrapping="Wrap" Foreground="#475950"
-              Text="Drag a box around horizontal Japanese text. Its reading will appear beside the selection."/>
+              Text="Drag a box around a line of Japanese text. Its reading will appear beside the selection."/>
    <UniformGrid Columns="2">
      <Button x:Name="SelectButton" Content="Select region" Margin="0,0,4,0" Click="SelectClicked"/>
      <Button x:Name="ReadButton" Content="Read again" Margin="4,0,0,0" Background="#DCE8DF"

@@ -39,14 +39,17 @@ internal sealed class SmallLineReader : IDisposable
         var best = Recognize(line, 1, false);
         // Tiny glyphs can lose fine strokes or merge horizontally during resizing.
         // Retry with more horizontal space and a second pass that darkens thin strokes.
-        if (!tiny && line.Height <= 15 && best.Confidence < 0.985)
+        if (line.Height <= 18 && best.Confidence < 0.985)
         {
             var wider = Recognize(line, 1.25, false);
             if (wider.Confidence > best.Confidence) best = wider;
             if (best.Confidence < 0.985)
             {
                 var darker = Recognize(line, 1, true);
-                if (darker.Confidence > best.Confidence) best = darker;
+                // A missing kana can inflate the mean confidence of a shorter result.
+                if (wider.Text == darker.Text && darker.Confidence >= Math.Max(0.8, best.Confidence - 0.06))
+                    best = wider.Confidence > darker.Confidence ? wider : darker;
+                else if (darker.Confidence > best.Confidence) best = darker;
             }
         }
         return best;
@@ -109,15 +112,16 @@ internal sealed class SmallLineReader : IDisposable
         var pixels = Bytes(image, out int stride);
         var contrast = new byte[w * h];
         var histogram = new int[256];
+        int inset = Math.Min(w, h) >= 12 ? 1 : 0;
         // Estimate the background along each column. The difference retains colored ink
         // even when its luminance is close to the surrounding background.
-        for (int x = 0; x < w; x++)
+        for (int x = inset; x < w - inset; x++)
         {
-            int top = 3 * x, bottom = (h - 1) * stride + top;
-            for (int y = 0; y < h; y++)
+            int top = inset * stride + 3 * x, bottom = (h - 1 - inset) * stride + 3 * x;
+            for (int y = inset; y < h - inset; y++)
             {
-                double fraction = y / (double)(h - 1);
-                int p = y * stride + top;
+                double fraction = (y - inset) / (double)(h - 1 - 2 * inset);
+                int p = y * stride + 3 * x;
                 double db = pixels[p] - (pixels[top] + (pixels[bottom] - pixels[top]) * fraction);
                 double dg = pixels[p + 1] - (pixels[top + 1] + (pixels[bottom + 1] - pixels[top + 1]) * fraction);
                 double dr = pixels[p + 2] - (pixels[top + 2] + (pixels[bottom + 2] - pixels[top + 2]) * fraction);
@@ -135,7 +139,7 @@ internal sealed class SmallLineReader : IDisposable
         for (int y = 0; y < h; y++)
         {
             bool occupied = false;
-            for (int x = 0; x < w; x++)
+            for (int x = inset; x < w - inset; x++)
             {
                 if (contrast[y * w + x] < threshold) continue;
                 occupied = true;
@@ -149,7 +153,7 @@ internal sealed class SmallLineReader : IDisposable
             bottomRow = y;
         }
         int height = bottomRow - topRow + 1;
-        if (height < 4 || height > 20 || right < left) return null;
+        if (height < 4 || height > 160 || right < left) return null;
         int margin = Math.Max(1, height / 9);
         var line = new Bitmap(right - left + 1 + 2 * margin, height + 2 * margin, PixelFormat.Format24bppRgb);
         using (var g = Graphics.FromImage(line)) g.Clear(Color.White);
@@ -172,7 +176,7 @@ internal sealed class SmallLineReader : IDisposable
         return line;
     }
 
-    private static byte[] Bytes(Bitmap bmp, out int stride)
+    internal static byte[] Bytes(Bitmap bmp, out int stride)
     {
         var bits = bmp.LockBits(new Rectangle(0, 0, bmp.Width, bmp.Height), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
         try
